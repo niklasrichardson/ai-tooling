@@ -1,7 +1,7 @@
 """Generate the per-tool agent files from the shared role files.
 
 Reads agents/roles/<role>.md and writes:
-  agents/claude-code/<role>.md  (Claude Code subagent)
+  agents/claude-code/<role>.md  (Claude Code subagent, unless codex_only: yes)
   agents/codex/<role>.toml      (Codex custom agent, unless claude_code_only: yes)
 
 Run from anywhere: python scripts/build_agents.py
@@ -10,6 +10,7 @@ Uses only the Python standard library.
 
 import json
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 ROLES_DIR = ROOT / "agents" / "roles"
@@ -17,7 +18,7 @@ CLAUDE_DIR = ROOT / "agents" / "claude-code"
 CODEX_DIR = ROOT / "agents" / "codex"
 
 # Claude Code model alias for each tier.
-CLAUDE_MODELS = {"best": "fable", "strongest": "opus", "middle": "sonnet", "fast": "haiku"}
+CLAUDE_MODELS = {"best": "opus", "strongest": "opus", "middle": "sonnet", "fast": "haiku"}
 
 # Codex has one example model; the tiers differ by reasoning effort.
 CODEX_MODEL = "gpt-6.1-sol"
@@ -27,7 +28,7 @@ CODEX_EFFORT = {"best": "xhigh", "strongest": "xhigh", "middle": "medium", "fast
 CLAUDE_READ_ONLY_TOOLS = "Read, Grep, Glob, Bash, PowerShell, WebFetch, WebSearch"
 
 REQUIRED = ("name", "description", "tier", "read_only")
-YES_NO = ("read_only", "claude_code_only")
+YES_NO = ("read_only", "claude_code_only", "codex_only")
 
 
 def read_role(path):
@@ -147,9 +148,18 @@ def main():
     for path in roles:
         fields, body = read_role(path)
         role = path.stem
-        write(CLAUDE_DIR / f"{role}.md", claude_agent(role, fields, body))
+        if fields.get("codex_only", "no") == "no":
+            write(CLAUDE_DIR / f"{role}.md", claude_agent(role, fields, body))
         if fields.get("claude_code_only", "no") == "no":
             write(CODEX_DIR / f"{role}.toml", codex_agent(role, fields, body))
+
+    expected = {
+        CLAUDE_DIR: {p.stem + ".md" for p in roles if read_role(p)[0].get("codex_only", "no") == "no"},
+        CODEX_DIR: {p.stem + ".toml" for p in roles if read_role(p)[0].get("claude_code_only", "no") == "no"},
+    }
+    for folder, names in expected.items():
+        for old in sorted(f.name for f in folder.iterdir() if f.is_file() and f.name != ".DS_Store" and f.name not in names):
+            print(f"Stale, no role produces it (delete by hand): {(folder / old).relative_to(ROOT).as_posix()}", file=sys.stderr)
 
 
 if __name__ == "__main__":

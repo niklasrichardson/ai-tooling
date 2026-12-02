@@ -264,7 +264,7 @@ Do not add this reminder for minor or temporary choices.
 
 ## VERSIONS AND TAGS
 
-Raise a project's version number and tag a release at the right points (owner, 29 October 2026). Not every change needs a release.
+Raise a project's version number and tag a release at the right points. Not every change needs a release.
 
 - Release when a change is complete and useful on its own: a new feature, a fix that users need, a change in behaviour, or a set of changes worth naming. Do not release work in progress, docs-only tidying or internal refactors unless they matter to users.
 - Use semantic versioning: patch for fixes, minor for compatible new features or behaviour, major for breaking changes.
